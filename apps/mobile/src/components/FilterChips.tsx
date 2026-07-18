@@ -1,0 +1,83 @@
+import React from 'react';
+import { ScrollView, Pressable, StyleSheet } from 'react-native';
+import { Typography } from './Typography';
+import { Colors } from '../utils/theme';
+
+interface FilterOption {
+  id: string | number;
+  name: string;
+}
+
+interface FilterChipsProps {
+  options: FilterOption[];
+  selectedValue?: string | number;
+  onSelect: (value: string | number | undefined) => void;
+  showAll?: boolean;
+}
+
+export const FilterChips: React.FC<FilterChipsProps> = ({ 
+  options, 
+  selectedValue, 
+  onSelect,
+  showAll = true 
+}) => {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.container}>
+      {showAll && (
+        <Pressable 
+          style={[styles.chip, selectedValue === undefined && styles.chipSelected]}
+          onPress={() => onSelect(undefined)}
+        >
+          <Typography 
+            variant="small" 
+            style={selectedValue === undefined ? styles.textSelected : styles.text}
+          >
+            All
+          </Typography>
+        </Pressable>
+      )}
+      {options.map(opt => (
+        <Pressable 
+          key={opt.id}
+          style={[styles.chip, selectedValue === opt.id && styles.chipSelected]}
+          onPress={() => onSelect(opt.id)}
+        >
+          <Typography 
+            variant="small" 
+            style={selectedValue === opt.id ? styles.textSelected : styles.text}
+          >
+            {opt.name}
+          </Typography>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    paddingHorizontal: 16,
+    gap: 8,
+    paddingVertical: 12,
+  },
+  chip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  chipSelected: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  text: {
+    color: Colors.muted,
+    fontWeight: '500',
+  },
+  textSelected: {
+    color: Colors.text,
+    fontWeight: 'bold',
+  }
+});
