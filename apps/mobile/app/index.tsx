@@ -34,7 +34,7 @@ export default function TimelineScreen() {
   );
 
   const allGames = useMemo(() => {
-    return data?.pages.flatMap((page) => page.data) || [];
+    return data?.pages.flatMap((page) => page.data || []).filter(Boolean) || [];
   }, [data]);
 
   const filteredGames = useMemo(() => {
@@ -99,7 +99,7 @@ export default function TimelineScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <FlatList
         data={filteredGames}
-        keyExtractor={(item, index) => `${item.id}-${index}`}
+        keyExtractor={(item, index) => `${item?.id ?? 'game'}-${index}`}
         renderItem={({ item }) => (
           <Link href={`/game/${item.id}`} asChild>
             <Pressable>
