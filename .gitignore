@@ -1,0 +1,28 @@
+# .gitignore
+
+# Environment
+.env
+.env.local
+
+# Go
+services/backend/tmp/
+
+# Node
+apps/mobile/node_modules/
+apps/mobile/.expo/
+apps/mobile/dist/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+*.exe
+*.dll
+*.so
+*.dylib

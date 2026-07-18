@@ -1,0 +1,17 @@
+# docker-compose.yml
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gamepulse-db
+    environment:
+      POSTGRES_USER: gamepulse
+      POSTGRES_PASSWORD: gamepulse
+      POSTGRES_DB: gamepulse
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  pgdata:
