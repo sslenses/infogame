@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, ScrollView, StyleSheet, ActivityIndicator, Image, Pressable } from 'react-native';
+import { View, ScrollView, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { useGameDetail } from '../../src/hooks/api';
@@ -8,7 +8,9 @@ import { HypeScoreBadge } from '../../src/components/HypeScoreBadge';
 import { CountdownTimer } from '../../src/components/CountdownTimer';
 import { PlatformIcon } from '../../src/components/PlatformIcon';
 import { ScreenshotGallery } from '../../src/components/ScreenshotGallery';
+import { HeroVideoPlayer } from '../../src/components/HeroVideoPlayer';
 import { Colors } from '../../src/utils/theme';
+import { expandPlatforms } from '../../src/utils/platforms';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function GameDetailScreen() {
@@ -27,17 +29,26 @@ export default function GameDetailScreen() {
     );
   }
 
+  const expandedPlatforms = expandPlatforms(game.platforms);
+
   return (
     <View style={styles.container}>
       <ScrollView bounces={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.heroContainer}>
-          <Image 
-            source={{ uri: game.cover_url || game.cover_image_url || 'https://via.placeholder.com/400x300' }} 
-            style={styles.heroImage} 
+          <HeroVideoPlayer
+            coverImageUrl={game.cover_image_url || undefined}
+            title={game.title}
+            height={300}
           />
           <View style={[styles.backButtonContainer, { top: insets.top || 16 }]}>
             <Pressable 
-              onPress={() => router.back()} 
+              onPress={() => {
+                if (router.canGoBack()) {
+                  router.back();
+                } else {
+                  router.replace('/');
+                }
+              }} 
               style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
             >
               <ArrowLeft color="#fff" size={24} />
@@ -61,18 +72,18 @@ export default function GameDetailScreen() {
           </View>
 
           <View style={styles.tagsContainer}>
-            {game.platforms?.map((p: any) => (
-              <View key={p.id} style={styles.tag}>
-                <PlatformIcon platformName={p.name} size={16} />
-                <Typography variant="small" style={styles.tagText}>{p.name}</Typography>
+            {expandedPlatforms.map((p: string, idx: number) => (
+              <View key={`${p}-${idx}`} style={styles.tag}>
+                <PlatformIcon platformName={p} size={16} />
+                <Typography variant="small" style={styles.tagText}>{p}</Typography>
               </View>
             ))}
           </View>
 
           <View style={styles.tagsContainer}>
-            {game.genres?.map((g: any) => (
-              <View key={g.id} style={styles.genreTag}>
-                <Typography variant="small" style={styles.tagText}>{g.name}</Typography>
+            {game.genres?.map((g: string, idx: number) => (
+              <View key={`${g}-${idx}`} style={styles.genreTag}>
+                <Typography variant="small" style={styles.tagText}>{g}</Typography>
               </View>
             ))}
           </View>
@@ -123,11 +134,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
     height: 300,
-  },
-  heroImage: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: Colors.border,
   },
   backButtonContainer: {
     position: 'absolute',
@@ -215,8 +221,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 24,
     backgroundColor: 'rgba(79, 70, 229, 0.1)',
-    borderLeftWidth: 4,
-    borderLeftColor: '#4f46e5', // indigo
     padding: 16,
     borderRadius: 8,
   },
