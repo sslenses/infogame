@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Image, StyleSheet, Pressable } from 'react-native';
+import { View, Image, StyleSheet, Pressable, Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Play, X } from 'lucide-react-native';
 import { Colors } from '../utils/theme';
@@ -26,14 +26,23 @@ export const HeroVideoPlayer: React.FC<HeroVideoPlayerProps> = ({
   if (isPlaying) {
     return (
       <View style={[styles.container, { height }]}>
-        <WebView
-          source={{ uri: trailerUrl }}
-          style={styles.webview}
-          javaScriptEnabled={true}
-          domStorageEnabled={true}
-          allowsInlineMediaPlayback={true}
-          mediaPlaybackRequiresUserAction={false}
-        />
+        {Platform.OS === 'web' ? (
+          React.createElement('iframe', {
+            src: trailerUrl,
+            style: { width: '100%', height: '100%', border: 'none' },
+            allow: 'autoplay; encrypted-media; picture-in-picture',
+            allowFullScreen: true,
+          })
+        ) : (
+          <WebView
+            source={{ uri: trailerUrl }}
+            style={styles.webview}
+            javaScriptEnabled={true}
+            domStorageEnabled={true}
+            allowsInlineMediaPlayback={true}
+            mediaPlaybackRequiresUserAction={false}
+          />
+        )}
         <Pressable
           style={styles.closeButton}
           onPress={() => setIsPlaying(false)}
