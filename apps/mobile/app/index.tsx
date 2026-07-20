@@ -9,9 +9,12 @@ import { SearchBar } from '../src/components/SearchBar';
 import { FilterChips } from '../src/components/FilterChips';
 import { Typography } from '../src/components/Typography';
 import { OfflineBanner } from '../src/components/OfflineBanner';
+import { LanguageToggle } from '../src/components/LanguageToggle';
+import { useLanguage } from '../src/context/LanguageContext';
 import { Colors } from '../src/utils/theme';
 
 export default function TimelineScreen() {
+  const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [selectedPlatform, setSelectedPlatform] = useState<string | number>();
   const [selectedGenre, setSelectedGenre] = useState<string | number>();
@@ -51,26 +54,31 @@ export default function TimelineScreen() {
 
   const isOffline = isError; // Simplification since NetInfo is not available
 
-  const renderHeader = () => (
+  const headerElement = (
     <View style={styles.headerContainer}>
       {isOffline && <OfflineBanner />}
       <View style={styles.searchContainer}>
-        <SearchBar 
-          placeholder="Search games..." 
-          value={search}
-          onChangeText={setSearch}
-        />
+        <View style={styles.topRow}>
+          <View style={styles.searchFlex}>
+            <SearchBar 
+              placeholder={t('searchPlaceholder')} 
+              value={search}
+              onChangeText={setSearch}
+            />
+          </View>
+          <LanguageToggle />
+        </View>
       </View>
       <View style={styles.filtersContainer}>
-        <Typography variant="small" style={styles.filterLabel}>Platforms</Typography>
+        <Typography variant="small" style={styles.filterLabel}>{t('platforms')}</Typography>
         <FilterChips
-          options={platforms?.data || []}
+          options={Array.from(new Set(['PC', 'PlayStation 5', 'Xbox Series X', 'Nintendo Switch', 'Android', 'iOS', 'macOS', 'Linux', ...(platforms?.data || [])])).map(p => ({ id: p, name: p }))}
           selectedValue={selectedPlatform}
           onSelect={setSelectedPlatform}
         />
-        <Typography variant="small" style={styles.filterLabel}>Genres</Typography>
+        <Typography variant="small" style={styles.filterLabel}>{t('genres')}</Typography>
         <FilterChips
-          options={genres?.data || []}
+          options={(genres?.data || []).map(g => ({ id: g, name: g }))}
           selectedValue={selectedGenre}
           onSelect={setSelectedGenre}
         />
@@ -78,25 +86,21 @@ export default function TimelineScreen() {
     </View>
   );
 
-  const renderEmpty = () => {
-    if (isLoading) {
-      return (
-        <View style={styles.listContent}>
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-        </View>
-      );
-    }
-    return (
-      <View style={styles.emptyContainer}>
-        <Typography variant="h3">No games found</Typography>
-      </View>
-    );
-  };
+  const emptyElement = isLoading ? (
+    <View style={styles.listContent}>
+      <SkeletonCard />
+      <SkeletonCard />
+      <SkeletonCard />
+    </View>
+  ) : (
+    <View style={styles.emptyContainer}>
+      <Typography variant="h3">{t('noGamesFound')}</Typography>
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      {headerElement}
       <FlatList
         data={filteredGames}
         keyExtractor={(item, index) => `${item?.id ?? 'game'}-${index}`}
@@ -108,8 +112,7 @@ export default function TimelineScreen() {
           </Link>
         )}
         contentContainerStyle={styles.listContent}
-        ListHeaderComponent={renderHeader}
-        ListEmptyComponent={renderEmpty}
+        ListEmptyComponent={emptyElement}
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.5}
         refreshControl={
@@ -136,12 +139,23 @@ const styles = StyleSheet.create({
   },
   headerContainer: {
     backgroundColor: Colors.background,
-    paddingBottom: 16,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+    zIndex: 10,
   },
   searchContainer: {
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 8,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  searchFlex: {
+    flex: 1,
   },
   filtersContainer: {
     paddingBottom: 8,
@@ -153,7 +167,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingTop: 0,
+    paddingTop: 16,
   },
   emptyContainer: {
     padding: 32,

@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { Typography } from './Typography';
 import { getDaysUntilRelease } from '../utils/date';
 import { Colors } from '../utils/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 interface CountdownTimerProps {
   releaseDate?: string;
@@ -10,16 +11,17 @@ interface CountdownTimerProps {
 
 export const CountdownTimer: React.FC<CountdownTimerProps> = ({ releaseDate }) => {
   const [timeLeft, setTimeLeft] = useState('');
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (!releaseDate) {
-      setTimeLeft('TBA');
+      setTimeLeft(t('tba'));
       return;
     }
 
     const days = getDaysUntilRelease(releaseDate);
     if (days <= 0) {
-      setTimeLeft('🎮 Available Now');
+      setTimeLeft(t('availableNow'));
       return;
     }
 
@@ -30,7 +32,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ releaseDate }) =
       const difference = target - now;
       
       if (difference <= 0) {
-        setTimeLeft('🎮 Available Now');
+        setTimeLeft(t('availableNow'));
         return;
       }
       
@@ -45,7 +47,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ releaseDate }) =
     updateTimer();
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
-  }, [releaseDate]);
+  }, [releaseDate, t]);
 
   return (
     <View style={styles.container}>

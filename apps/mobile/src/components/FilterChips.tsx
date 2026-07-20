@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Typography } from './Typography';
 import { Colors } from '../utils/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 interface FilterOption {
   id: string | number;
@@ -21,6 +22,8 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   onSelect,
   showAll = true 
 }) => {
+  const { t } = useLanguage();
+
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.container}>
       {showAll && (
@@ -32,7 +35,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
             variant="small" 
             style={selectedValue === undefined ? styles.textSelected : styles.text}
           >
-            All
+            {t('all')}
           </Typography>
         </Pressable>
       )}

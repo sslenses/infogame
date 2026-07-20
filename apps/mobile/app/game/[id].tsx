@@ -12,11 +12,13 @@ import { HeroVideoPlayer } from '../../src/components/HeroVideoPlayer';
 import { Colors } from '../../src/utils/theme';
 import { expandPlatforms } from '../../src/utils/platforms';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLanguage } from '../../src/context/LanguageContext';
 
 export default function GameDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { t } = useLanguage();
   
   const { data: response, isLoading } = useGameDetail(Number(id));
   const game: any = response?.data;
@@ -97,7 +99,7 @@ export default function GameDetailScreen() {
 
           {(game.ai_summary || game.summary || game.description) && (
             <View style={styles.summaryCard}>
-              <Typography variant="small" style={styles.summaryLabel}>✨ AI Summary</Typography>
+              <Typography variant="small" style={styles.summaryLabel}>{t('aiSummaryTitle')}</Typography>
               <Typography variant="p" style={styles.summaryText}>
                 {game.ai_summary || game.summary || game.description}
               </Typography>
@@ -107,7 +109,7 @@ export default function GameDetailScreen() {
 
         {game.screenshots && game.screenshots.length > 0 && (
           <View style={styles.screenshotsSection}>
-            <Typography variant="h3" style={styles.sectionTitle}>Screenshots</Typography>
+            <Typography variant="h3" style={styles.sectionTitle}>{t('screenshotsTitle')}</Typography>
             <ScreenshotGallery images={game.screenshots} />
           </View>
         )}
