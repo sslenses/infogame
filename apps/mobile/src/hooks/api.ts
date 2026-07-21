@@ -20,18 +20,16 @@ export interface Game {
   slug: string;
   description: string;
   release_date: string;
-  cover_url: string;
-  platforms: Platform[];
-  genres: Genre[];
+  cover_image_url: string;
+  platforms: string[];
+  genres: string[];
 }
 
 export interface PaginationResponse {
-  current_page: number;
-  page_size: number;
-  total_items: number;
+  page: number;
+  limit: number;
+  total: number;
   total_pages: number;
-  has_next: boolean;
-  has_prev: boolean;
 }
 
 export interface APIResponse<T> {
@@ -59,8 +57,8 @@ export const useGames = (platform?: string, genre?: string, search?: string) => 
       return fetcher<Game[]>(`/games?${params.toString()}`);
     },
     getNextPageParam: (lastPage) => {
-      if (lastPage.pagination && lastPage.pagination.has_next) {
-        return lastPage.pagination.current_page + 1;
+      if (lastPage.pagination && lastPage.pagination.page < lastPage.pagination.total_pages) {
+        return lastPage.pagination.page + 1;
       }
       return undefined;
     },
@@ -79,8 +77,8 @@ export const useUpcomingGames = (platform?: string, genre?: string, search?: str
       return fetcher<Game[]>(`/games/upcoming?${params.toString()}`);
     },
     getNextPageParam: (lastPage) => {
-      if (lastPage.pagination && lastPage.pagination.has_next) {
-        return lastPage.pagination.current_page + 1;
+      if (lastPage.pagination && lastPage.pagination.page < lastPage.pagination.total_pages) {
+        return lastPage.pagination.page + 1;
       }
       return undefined;
     },
@@ -99,13 +97,13 @@ export const useGameDetail = (id?: number) => {
 export const usePlatforms = () => {
   return useQuery({
     queryKey: ['platforms'],
-    queryFn: () => fetcher<Platform[]>('/platforms'),
+    queryFn: () => fetcher<string[]>('/platforms'),
   });
 };
 
 export const useGenres = () => {
   return useQuery({
     queryKey: ['genres'],
-    queryFn: () => fetcher<Genre[]>('/genres'),
+    queryFn: () => fetcher<string[]>('/genres'),
   });
 };

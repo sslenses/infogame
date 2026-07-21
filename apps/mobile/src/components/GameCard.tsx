@@ -5,6 +5,7 @@ import { HypeScoreBadge } from './HypeScoreBadge';
 import { CountdownTimer } from './CountdownTimer';
 import { PlatformIcon } from './PlatformIcon';
 import { Colors } from '../utils/theme';
+import { expandPlatforms } from '../utils/platforms';
 import { Game } from '../hooks/api';
 
 interface GameCardProps {
@@ -13,9 +14,11 @@ interface GameCardProps {
 }
 
 export const GameCard: React.FC<GameCardProps> = ({ game, onPress }) => {
+  const platforms = expandPlatforms(game.platforms);
+  
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <Image source={{ uri: game.cover_url || 'https://via.placeholder.com/150' }} style={styles.cover} />
+      <Image source={{ uri: game.cover_image_url || 'https://via.placeholder.com/150' }} style={styles.cover} />
       <View style={styles.content}>
         <View style={styles.header}>
           <Typography variant="h3" numberOfLines={1} style={styles.title}>{game.title}</Typography>
@@ -28,8 +31,8 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onPress }) => {
         
         <View style={styles.meta}>
           <View style={styles.platforms}>
-            {game.platforms?.slice(0, 4).map(p => (
-              <PlatformIcon key={p.id} platformName={p.name} size={14} />
+            {platforms.slice(0, 4).map((p, idx) => (
+              <PlatformIcon key={`${p}-${idx}`} platformName={p} size={14} />
             ))}
           </View>
           <CountdownTimer releaseDate={game.release_date} />
@@ -42,22 +45,26 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onPress }) => {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.card,
-    borderRadius: 16,
+    borderRadius: 20,
     overflow: 'hidden',
     marginBottom: 16,
     borderWidth: 1,
     borderColor: Colors.border,
+    padding: 12,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.88,
+    transform: [{ scale: 0.98 }],
   },
   cover: {
     width: '100%',
     height: 180,
-    backgroundColor: Colors.border,
+    borderRadius: 14,
+    backgroundColor: Colors.cardSecondary,
   },
   content: {
-    padding: 12,
+    paddingTop: 12,
+    paddingHorizontal: 4,
   },
   header: {
     flexDirection: 'row',
@@ -68,17 +75,22 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     marginRight: 8,
+    fontSize: 18,
+    fontWeight: '700',
   },
   summary: {
     marginBottom: 12,
+    color: Colors.muted,
   },
   meta: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginTop: 4,
   },
   platforms: {
     flexDirection: 'row',
-    gap: 4,
+    gap: 6,
+    alignItems: 'center',
   }
 });

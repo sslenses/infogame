@@ -20,19 +20,20 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.card,
-    borderRadius: 12,
+    backgroundColor: Colors.cardSecondary,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 44,
+    paddingHorizontal: 16,
+    height: 48,
   },
   icon: {
-    marginRight: 8,
+    marginRight: 10,
   },
   input: {
     flex: 1,
     color: Colors.text,
-    fontSize: 16,
+    fontSize: 15,
+    fontWeight: '500',
   }
 });

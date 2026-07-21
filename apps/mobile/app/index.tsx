@@ -10,6 +10,7 @@ import { FilterChips } from '../src/components/FilterChips';
 import { Typography } from '../src/components/Typography';
 import { OfflineBanner } from '../src/components/OfflineBanner';
 import { LanguageToggle } from '../src/components/LanguageToggle';
+import { BottomNavBar } from '../src/components/BottomNavBar';
 import { useLanguage } from '../src/context/LanguageContext';
 import { Colors } from '../src/utils/theme';
 
@@ -128,6 +129,7 @@ export default function TimelineScreen() {
           ) : null
         }
       />
+      <BottomNavBar activeTab="home" />
     </SafeAreaView>
   );
 }
@@ -168,6 +170,7 @@ const styles = StyleSheet.create({
   listContent: {
     padding: 16,
     paddingTop: 16,
+    paddingBottom: 90,
   },
   emptyContainer: {
     padding: 32,

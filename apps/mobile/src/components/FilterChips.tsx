@@ -61,26 +61,33 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 16,
     gap: 8,
-    paddingVertical: 12,
+    paddingVertical: 10,
   },
   chip: {
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: Colors.card,
+    backgroundColor: Colors.cardSecondary,
     borderWidth: 1,
     borderColor: Colors.border,
   },
   chipSelected: {
     backgroundColor: Colors.primary,
     borderColor: Colors.primary,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
   },
   text: {
     color: Colors.muted,
     fontWeight: '500',
+    fontSize: 13,
   },
   textSelected: {
-    color: Colors.text,
-    fontWeight: 'bold',
+    color: '#ffffff',
+    fontWeight: '700',
+    fontSize: 13,
   }
 });
