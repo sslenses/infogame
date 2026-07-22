@@ -9,6 +9,7 @@ import { CountdownTimer } from '../../src/components/CountdownTimer';
 import { PlatformIcon } from '../../src/components/PlatformIcon';
 import { ScreenshotGallery } from '../../src/components/ScreenshotGallery';
 import { HeroVideoPlayer } from '../../src/components/HeroVideoPlayer';
+import { ReviewList } from '../../src/components/ReviewList';
 import { Colors } from '../../src/utils/theme';
 import { expandPlatforms } from '../../src/utils/platforms';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -111,6 +112,16 @@ export default function GameDetailScreen() {
           <View style={styles.screenshotsSection}>
             <Typography variant="h3" style={styles.sectionTitle}>{t('screenshotsTitle')}</Typography>
             <ScreenshotGallery images={game.screenshots} />
+          </View>
+        )}
+
+        {game.id && (
+          <View style={styles.reviewsSection}>
+            <ReviewList
+              gameId={game.id}
+              gameTitle={game.title}
+              ratingStats={game.rating_stats}
+            />
           </View>
         )}
       </ScrollView>
@@ -240,5 +251,8 @@ const styles = StyleSheet.create({
   sectionTitle: {
     paddingHorizontal: 16,
     marginBottom: 8,
-  }
+  },
+  reviewsSection: {
+    paddingHorizontal: 16,
+  },
 });
