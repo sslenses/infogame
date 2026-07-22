@@ -20,6 +20,7 @@ type Game struct {
 	HypeScore     *int            `json:"hype_score"`
 	SourceURLs    json.RawMessage `json:"source_urls,omitempty"`
 	RawgRating    *float64        `json:"rawg_rating"`
+	RatingStats   *RatingStats    `json:"rating_stats,omitempty"`
 	CreatedAt     time.Time       `json:"created_at"`
 	UpdatedAt     time.Time       `json:"updated_at"`
 }
