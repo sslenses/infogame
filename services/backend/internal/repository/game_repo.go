@@ -19,6 +19,9 @@ type GameRepo interface {
 	GetUpcomingGames(ctx context.Context, req model.PaginationRequest) ([]model.Game, model.PaginationResponse, error)
 	GetDistinctPlatforms(ctx context.Context) ([]string, error)
 	GetDistinctGenres(ctx context.Context) ([]string, error)
+	CreateReview(ctx context.Context, gameID int, req model.CreateReviewRequest) (*model.Review, error)
+	GetReviewsByGameID(ctx context.Context, gameID int, req model.PaginationRequest) ([]model.Review, model.PaginationResponse, error)
+	GetGameRatingStats(ctx context.Context, gameID int) (*model.RatingStats, error)
 }
 
 type gameRepo struct {
@@ -160,19 +163,19 @@ func (r *gameRepo) getGamesByQuery(ctx context.Context, baseQuery string, countQ
 }
 
 func (r *gameRepo) GetGames(ctx context.Context, req model.PaginationRequest) ([]model.Game, model.PaginationResponse, error) {
-	baseQuery := `SELECT id, rawg_id, title, slug, release_date, platforms, genres, cover_image_url, screenshots, description, ai_summary, hype_score, source_urls, rawg_rating, created_at, updated_at FROM games`
+	baseQuery := `SELECT id, rawg_id, title, slug, release_date::text, platforms, genres, cover_image_url, screenshots, description, ai_summary, hype_score, source_urls, rawg_rating, created_at, updated_at FROM games`
 	countQuery := `SELECT COUNT(*) FROM games`
 	return r.getGamesByQuery(ctx, baseQuery, countQuery, req)
 }
 
 func (r *gameRepo) GetUpcomingGames(ctx context.Context, req model.PaginationRequest) ([]model.Game, model.PaginationResponse, error) {
-	baseQuery := `SELECT id, rawg_id, title, slug, release_date, platforms, genres, cover_image_url, screenshots, description, ai_summary, hype_score, source_urls, rawg_rating, created_at, updated_at FROM games WHERE release_date >= CURRENT_DATE`
-	countQuery := `SELECT COUNT(*) FROM games WHERE release_date >= CURRENT_DATE`
+	baseQuery := `SELECT id, rawg_id, title, slug, release_date::text, platforms, genres, cover_image_url, screenshots, description, ai_summary, hype_score, source_urls, rawg_rating, created_at, updated_at FROM games WHERE (release_date >= CURRENT_DATE OR release_date IS NULL)`
+	countQuery := `SELECT COUNT(*) FROM games WHERE (release_date >= CURRENT_DATE OR release_date IS NULL)`
 	return r.getGamesByQuery(ctx, baseQuery, countQuery, req)
 }
 
 func (r *gameRepo) GetGameByID(ctx context.Context, id int) (*model.Game, error) {
-	query := `SELECT id, rawg_id, title, slug, release_date, platforms, genres, cover_image_url, screenshots, description, ai_summary, hype_score, source_urls, rawg_rating, created_at, updated_at FROM games WHERE id = $1`
+	query := `SELECT id, rawg_id, title, slug, release_date::text, platforms, genres, cover_image_url, screenshots, description, ai_summary, hype_score, source_urls, rawg_rating, created_at, updated_at FROM games WHERE id = $1`
 	
 	var g model.Game
 	err := r.pool.QueryRow(ctx, query, id).Scan(
@@ -188,6 +191,11 @@ func (r *gameRepo) GetGameByID(ctx context.Context, id int) (*model.Game, error)
 		return nil, fmt.Errorf("failed to get game by id: %w", err)
 	}
 	
+	stats, err := r.GetGameRatingStats(ctx, id)
+	if err == nil {
+		g.RatingStats = stats
+	}
+
 	return &g, nil
 }
 
@@ -227,4 +235,84 @@ func (r *gameRepo) GetDistinctGenres(ctx context.Context) ([]string, error) {
 		genres = append(genres, g)
 	}
 	return genres, nil
+}
+
+func (r *gameRepo) CreateReview(ctx context.Context, gameID int, req model.CreateReviewRequest) (*model.Review, error) {
+	query := `
+		INSERT INTO reviews (game_id, user_name, rating, comment, created_at)
+		VALUES ($1, $2, $3, $4, NOW())
+		RETURNING id, game_id, user_name, rating, comment, created_at;
+	`
+	var rev model.Review
+	err := r.pool.QueryRow(ctx, query, gameID, req.UserName, req.Rating, req.Comment).Scan(
+		&rev.ID, &rev.GameID, &rev.UserName, &rev.Rating, &rev.Comment, &rev.CreatedAt,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create review: %w", err)
+	}
+	return &rev, nil
+}
+
+func (r *gameRepo) GetReviewsByGameID(ctx context.Context, gameID int, req model.PaginationRequest) ([]model.Review, model.PaginationResponse, error) {
+	req.Normalize()
+
+	countQuery := `SELECT COUNT(*) FROM reviews WHERE game_id = $1`
+	var total int
+	err := r.pool.QueryRow(ctx, countQuery, gameID).Scan(&total)
+	if err != nil {
+		return nil, model.PaginationResponse{}, fmt.Errorf("failed to count reviews: %w", err)
+	}
+
+	totalPages := (total + req.Limit - 1) / req.Limit
+	if totalPages < 1 {
+		totalPages = 1
+	}
+
+	query := `
+		SELECT id, game_id, user_name, rating, comment, created_at
+		FROM reviews
+		WHERE game_id = $1
+		ORDER BY created_at DESC
+		LIMIT $2 OFFSET $3;
+	`
+	rows, err := r.pool.Query(ctx, query, gameID, req.Limit, req.Offset())
+	if err != nil {
+		return nil, model.PaginationResponse{}, fmt.Errorf("failed to query reviews: %w", err)
+	}
+	defer rows.Close()
+
+	var reviews []model.Review
+	for rows.Next() {
+		var rev model.Review
+		if err := rows.Scan(&rev.ID, &rev.GameID, &rev.UserName, &rev.Rating, &rev.Comment, &rev.CreatedAt); err != nil {
+			return nil, model.PaginationResponse{}, fmt.Errorf("failed to scan review: %w", err)
+		}
+		reviews = append(reviews, rev)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, model.PaginationResponse{}, fmt.Errorf("rows error: %w", err)
+	}
+
+	pagination := model.PaginationResponse{
+		Page:       req.Page,
+		Limit:      req.Limit,
+		Total:      total,
+		TotalPages: totalPages,
+	}
+
+	return reviews, pagination, nil
+}
+
+func (r *gameRepo) GetGameRatingStats(ctx context.Context, gameID int) (*model.RatingStats, error) {
+	query := `
+		SELECT COALESCE(ROUND(AVG(rating)::numeric, 1), 0.0), COUNT(id)
+		FROM reviews
+		WHERE game_id = $1;
+	`
+	var stats model.RatingStats
+	err := r.pool.QueryRow(ctx, query, gameID).Scan(&stats.AverageRating, &stats.TotalReviews)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get rating stats: %w", err)
+	}
+	return &stats, nil
 }
