@@ -15,6 +15,17 @@ export const translations = {
     back: 'Kembali',
     errorTitle: 'Terjadi Kesalahan',
     hypeScore: 'Skor Hype',
+    communityReviews: 'Ulasan Komunitas',
+    writeReview: 'Tulis Ulasan',
+    yourName: 'Nama Anda',
+    enterYourName: 'Masukkan nama Anda',
+    yourReviewOptional: 'Tulis ulasan Anda (opsional)...',
+    submitReview: 'Kirim Ulasan',
+    submitting: 'Mengirim...',
+    noReviewsYet: 'Belum ada ulasan. Jadilah yang pertama!',
+    reviewSubmittedSuccess: 'Ulasan berhasil dikirim!',
+    ratingRequired: 'Silakan pilih rating bintang.',
+    nameRequired: 'Nama tidak boleh kosong.',
   },
   en: {
     searchPlaceholder: 'Search games...',
@@ -30,7 +41,19 @@ export const translations = {
     back: 'Back',
     errorTitle: 'An error occurred',
     hypeScore: 'Hype Score',
+    communityReviews: 'Community Reviews',
+    writeReview: 'Write a Review',
+    yourName: 'Your Name',
+    enterYourName: 'Enter your name',
+    yourReviewOptional: 'Write your review (optional)...',
+    submitReview: 'Submit Review',
+    submitting: 'Submitting...',
+    noReviewsYet: 'No reviews yet. Be the first to review!',
+    reviewSubmittedSuccess: 'Review submitted successfully!',
+    ratingRequired: 'Please select a star rating.',
+    nameRequired: 'Name cannot be empty.',
   },
 };
 
 export type TranslationKeys = keyof typeof translations.id;
+

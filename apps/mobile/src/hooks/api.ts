@@ -1,4 +1,4 @@
-import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 const API_BASE_URL = 'http://localhost:8080/api/v1';
 
@@ -14,6 +14,11 @@ export interface Genre {
   slug: string;
 }
 
+export interface RatingStats {
+  average_rating: number;
+  total_reviews: number;
+}
+
 export interface Game {
   id: number;
   title: string;
@@ -23,6 +28,22 @@ export interface Game {
   cover_image_url: string;
   platforms: string[];
   genres: string[];
+  rating_stats?: RatingStats;
+}
+
+export interface Review {
+  id: number;
+  game_id: number;
+  user_name: string;
+  rating: number;
+  comment?: string;
+  created_at: string;
+}
+
+export interface CreateReviewRequest {
+  user_name: string;
+  rating: number;
+  comment?: string;
 }
 
 export interface PaginationResponse {
@@ -107,3 +128,43 @@ export const useGenres = () => {
     queryFn: () => fetcher<string[]>('/genres'),
   });
 };
+
+export const useGameReviews = (gameId?: number) => {
+  return useInfiniteQuery({
+    queryKey: ['game_reviews', gameId],
+    queryFn: ({ pageParam = 1 }) => {
+      return fetcher<Review[]>(`/games/${gameId}/reviews?page=${pageParam}&limit=10`);
+    },
+    enabled: !!gameId,
+    getNextPageParam: (lastPage) => {
+      if (lastPage.pagination && lastPage.pagination.page < lastPage.pagination.total_pages) {
+        return lastPage.pagination.page + 1;
+      }
+      return undefined;
+    },
+    initialPageParam: 1,
+  });
+};
+
+export const useSubmitReview = (gameId: number) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (req: CreateReviewRequest) => {
+      const response = await fetch(`${API_BASE_URL}/games/${gameId}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(req),
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to submit review');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['game', gameId] });
+      queryClient.invalidateQueries({ queryKey: ['game_reviews', gameId] });
+    },
+  });
+};
+
