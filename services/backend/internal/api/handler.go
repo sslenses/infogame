@@ -2,8 +2,10 @@ package api
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/sidiq/gamepulse-ai/services/backend/internal/model"
@@ -128,3 +130,69 @@ func parsePagination(r *http.Request) model.PaginationRequest {
 		Search:   q.Get("search"),
 	}
 }
+
+func (h *Handler) CreateReview(w http.ResponseWriter, r *http.Request) {
+	idStr := chi.URLParam(r, "id")
+	gameID, err := strconv.Atoi(idStr)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid game ID")
+		return
+	}
+
+	var req model.CreateReviewRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid request body")
+		return
+	}
+
+	req.UserName = strings.TrimSpace(req.UserName)
+	if req.UserName == "" {
+		respondError(w, http.StatusBadRequest, "user_name is required")
+		return
+	}
+	if req.Rating < 1 || req.Rating > 5 {
+		respondError(w, http.StatusBadRequest, "rating must be between 1 and 5")
+		return
+	}
+
+	review, err := h.gameRepo.CreateReview(r.Context(), gameID, req)
+	if err != nil {
+		slog.Error("Failed to create review", "gameID", gameID, "error", err)
+		respondError(w, http.StatusInternalServerError, "Failed to create review")
+		return
+	}
+
+	respondJSON(w, http.StatusCreated, map[string]interface{}{
+		"data": review,
+	})
+}
+
+func (h *Handler) GetReviews(w http.ResponseWriter, r *http.Request) {
+	idStr := chi.URLParam(r, "id")
+	gameID, err := strconv.Atoi(idStr)
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid game ID")
+		return
+	}
+
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+
+	req := model.PaginationRequest{
+		Page:  page,
+		Limit: limit,
+	}
+
+	reviews, pagination, err := h.gameRepo.GetReviewsByGameID(r.Context(), gameID, req)
+	if err != nil {
+		slog.Error("Failed to fetch reviews", "gameID", gameID, "error", err)
+		respondError(w, http.StatusInternalServerError, "Failed to fetch reviews")
+		return
+	}
+
+	respondJSON(w, http.StatusOK, map[string]interface{}{
+		"data":       reviews,
+		"pagination": pagination,
+	})
+}
+
