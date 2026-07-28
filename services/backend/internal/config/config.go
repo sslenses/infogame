@@ -22,7 +22,7 @@ type Config struct {
 
 func Load() (*Config, error) {
 	// Load .env file if it exists (ignore error if not found)
-	_ = godotenv.Load("../../.env")
+	_ = godotenv.Load(".env")
 
 	batchSize, err := strconv.Atoi(getEnvOrDefault("WORKER_BATCH_SIZE", "50"))
 	if err != nil {
@@ -38,7 +38,7 @@ func Load() (*Config, error) {
 		DatabaseURL:      mustGetEnv("DATABASE_URL"),
 		RawgAPIKey:       mustGetEnv("RAWG_API_KEY"),
 		RawgBaseURL:      getEnvOrDefault("RAWG_BASE_URL", "https://api.rawg.io/api"),
-		GeminiAPIKey:     mustGetEnv("GEMINI_API_KEY"),
+		GeminiAPIKey:     getEnvOrDefault("GEMINI_API_KEY", ""),
 		APIPort:          getEnvOrDefault("API_PORT", "8080"),
 		APIHost:          getEnvOrDefault("API_HOST", "0.0.0.0"),
 		CronSchedule:     getEnvOrDefault("CRON_SCHEDULE", "0 2 * * *"),

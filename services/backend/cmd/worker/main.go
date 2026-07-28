@@ -44,9 +44,11 @@ func main() {
 
 	gameRepo := repository.NewGameRepo(pool)
 
-	pipeline := worker.NewPipeline(rawgClient, aiClient, gameRepo, cfg.WorkerBatchSize, cfg.WorkerMaxRetries)
+	rawgPipeline := worker.NewPipeline(rawgClient, aiClient, gameRepo, cfg.WorkerBatchSize, cfg.WorkerMaxRetries)
+	metacriticPipeline := worker.NewMetacriticPipeline(aiClient, gameRepo)
+	tencentPipeline := worker.NewTencentPipeline(gameRepo)
 
-	scheduler, err := worker.NewScheduler(pipeline, cfg.CronSchedule)
+	scheduler, err := worker.NewScheduler([]worker.Runner{tencentPipeline, metacriticPipeline, rawgPipeline}, cfg.CronSchedule)
 	if err != nil {
 		slog.Error("Failed to initialize scheduler", "error", err)
 		os.Exit(1)

@@ -59,7 +59,7 @@ func (p *Pipeline) Run(ctx context.Context) error {
 
 			game := rawg.ToModel(*detail)
 
-			if game.Description != nil && *game.Description != "" {
+			if p.aiClient != nil && game.Description != nil && *game.Description != "" {
 				enrichment, err := p.aiClient.EnrichGame(ctx, game.Title, *game.Description)
 				if err != nil {
 					slog.Warn("Failed to enrich game", "gameID", game.ID, "error", err)
@@ -67,6 +67,8 @@ func (p *Pipeline) Run(ctx context.Context) error {
 					game.AISummary = &enrichment.AISummary
 					game.HypeScore = &enrichment.HypeScore
 				}
+				// Added 1-minute delay to prevent Gemini Free Tier rate limits
+				time.Sleep(1 * time.Minute)
 			}
 
 			err = p.gameRepo.UpsertGame(ctx, game)

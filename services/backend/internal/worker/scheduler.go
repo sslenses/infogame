@@ -7,28 +7,31 @@ import (
 	"github.com/robfig/cron/v3"
 )
 
-type Scheduler struct {
-	cron     *cron.Cron
-	pipeline *Pipeline
+type Runner interface {
+	Run(ctx context.Context) error
 }
 
-func NewScheduler(pipeline *Pipeline, cronSchedule string) (*Scheduler, error) {
+type Scheduler struct {
+	cron    *cron.Cron
+	runners []Runner
+}
+
+func NewScheduler(runners []Runner, cronSchedule string) (*Scheduler, error) {
 	c := cron.New(cron.WithSeconds())
 	
 	schedule := "0 " + cronSchedule
 
 	s := &Scheduler{
-		cron:     c,
-		pipeline: pipeline,
+		cron:    c,
+		runners: runners,
 	}
 
 	_, err := c.AddFunc(schedule, func() {
-		// Run pipeline in background since AddFunc isn't context-aware
-		// We'll pass a background context to Pipeline for now, 
-		// but ideally cron should stop when Start finishes.
-		err := pipeline.Run(context.Background())
-		if err != nil {
-			slog.Error("Cron pipeline run failed", "error", err)
+		for _, runner := range runners {
+			err := runner.Run(context.Background())
+			if err != nil {
+				slog.Error("Cron pipeline run failed", "error", err)
+			}
 		}
 	})
 	
@@ -43,10 +46,12 @@ func (s *Scheduler) Start(ctx context.Context) {
 	slog.Info("Scheduler starting")
 	s.cron.Start()
 
-	slog.Info("Running pipeline on startup")
-	err := s.pipeline.Run(ctx)
-	if err != nil {
-		slog.Error("Startup pipeline run failed", "error", err)
+	slog.Info("Running pipelines on startup")
+	for _, runner := range s.runners {
+		err := runner.Run(ctx)
+		if err != nil {
+			slog.Error("Startup pipeline run failed", "error", err)
+		}
 	}
 
 	<-ctx.Done()
